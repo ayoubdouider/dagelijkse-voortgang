@@ -133,17 +133,6 @@
     .workout-card[data-wid="lower-a"]::before { background: var(--blue); }
     .workout-card[data-wid="upper-b"]::before { background: var(--purple); }
     .workout-card[data-wid="lower-b"]::before { background: var(--red); }
-    .workout-card[data-wid="full-body"]::before { background: #f59e0b; }
-    .workout-card[data-wid="full-body"] {
-      grid-column: 1 / -1;
-      flex-direction: row; align-items: center; min-height: auto;
-      padding: 16px 20px;
-    }
-    .workout-card[data-wid="full-body"] .wcard-icon { margin-bottom: 0; margin-right: 16px; }
-    .workout-card[data-wid="full-body"] .wcard-last {
-      margin-top: 0; padding-top: 0; border-top: none;
-      margin-left: auto; padding-left: 20px; text-align: right;
-    }
     .workout-card:active { transform: scale(0.97); }
 
     .wcard-icon { font-size: 28px; margin-bottom: 8px; }
@@ -170,6 +159,8 @@
 
     .exercise-wrap { padding: 20px 16px; max-width: 480px; margin: 0 auto; }
     .exercise-name { font-size: 22px; font-weight: 800; color: var(--text); margin-bottom: 6px; line-height: 1.2; }
+    .exercise-meta { font-size: 12px; color: var(--muted); margin: -2px 0 14px; line-height: 1.5; }
+    .exercise-meta .prev { color: var(--gold-light); }
 
     .exercise-dots { display: flex; gap: 5px; margin-bottom: 24px; }
     .exercise-dot { width: 6px; height: 6px; border-radius: 3px; background: var(--surface2); transition: background 0.3s, width 0.3s; }
@@ -184,7 +175,6 @@
       padding: 12px 14px; display: flex; align-items: center; gap: 10px;
     }
     .set-label { font-size: 12px; color: var(--muted); font-weight: 600; width: 38px; flex-shrink: 0; }
-    .set-fields { display: flex; align-items: center; gap: 6px; flex: 1; }
 
     .set-input-group { display: flex; align-items: center; background: var(--surface2); border-radius: 10px; overflow: hidden; }
 
@@ -201,21 +191,74 @@
       color: var(--text); border: none; background: none; padding: 0; cursor: text;
     }
     .stepper-val:focus { outline: none; color: var(--gold-light); }
+    .stepper-val::placeholder { color: var(--muted); font-weight: 400; }
     .stepper-val::-webkit-inner-spin-button,
     .stepper-val::-webkit-outer-spin-button { -webkit-appearance: none; }
     .stepper-val[type=number] { -moz-appearance: textfield; }
 
-    .set-sep { font-size: 14px; color: var(--muted); padding: 0 2px; flex-shrink: 0; }
-    .set-unit { font-size: 12px; color: var(--muted); padding-right: 10px; flex-shrink: 0; }
-
-    .set-done-btn {
-      width: 32px; height: 32px; border-radius: 50%;
-      border: 2px solid var(--muted); background: none;
-      color: transparent; font-size: 14px; cursor: pointer; flex-shrink: 0;
-      transition: background 0.2s, border-color 0.2s, color 0.2s;
+    /* ── Warming-up (vast) + werksets (interactief) ──────────── */
+    .block-label {
+      display: flex; justify-content: space-between; align-items: baseline;
+      font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted);
+      margin: 0 4px 8px;
     }
-    .set-row.set-completed .set-done-btn { background: var(--green); border-color: var(--green); color: white; }
-    .set-row.set-completed { opacity: 0.65; background: rgba(46,204,113,0.04); }
+    .block-hint { font-size: 12px; letter-spacing: 0; text-transform: none; color: var(--gold-light); font-weight: 600; }
+
+    .ref-table {
+      width: 100%; border-collapse: separate; border-spacing: 0;
+      background: var(--surface); border: 1px solid rgba(255,255,255,0.06); border-radius: 14px;
+      font-size: 14px; margin-bottom: 6px; overflow: hidden;
+    }
+    .ref-table th {
+      font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted);
+      font-weight: 600; text-align: left; padding: 10px 12px 6px; vertical-align: bottom;
+    }
+    .ref-table td { padding: 8px 12px; border-top: 1px solid rgba(255,255,255,0.05); color: var(--text); vertical-align: top; line-height: 1.35; }
+    .ref-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+    .ref-table td.dim { color: var(--muted); }
+    .ref-table.wu { font-size: 13px; }
+    .ref-note { font-size: 11px; color: var(--muted); margin: 0 4px 22px; line-height: 1.55; }
+
+    .work-head, .work-row { display: grid; grid-template-columns: 26px 1fr 1fr 28px; gap: 8px; align-items: center; }
+    .work-head { padding: 0 12px 6px; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+    .work-head span:nth-child(2), .work-head span:nth-child(3) { text-align: center; }
+    .work-list { display: flex; flex-direction: column; gap: 8px; }
+    .work-row { padding: 10px 12px; transition: border-color 0.2s, background 0.2s; }
+    .work-row .set-label { width: auto; font-size: 14px; text-align: center; }
+    .work-row .set-input-group { width: 100%; }
+    .work-row .stepper-btn { width: 32px; flex-shrink: 0; }
+    .work-row .stepper-val { flex: 1; width: 100%; min-width: 0; }
+    .work-row.set-logged { border-color: rgba(46,204,113,0.35); background: rgba(46,204,113,0.05); }
+    .work-row.set-logged .set-label { color: var(--green); }
+
+    .set-del-btn {
+      width: 28px; height: 28px; border-radius: 50%;
+      border: 1px solid rgba(255,255,255,0.1); background: none;
+      color: var(--muted); font-size: 12px; cursor: pointer;
+    }
+    .set-del-btn:active { border-color: var(--red); color: var(--red); }
+
+    .add-set-btn {
+      width: 100%; padding: 12px; margin: 10px 0 8px; border-radius: 14px;
+      border: 1px dashed rgba(201,168,76,0.35); background: none;
+      color: var(--gold); font-size: 14px; font-weight: 600; cursor: pointer;
+    }
+    .add-set-btn:active { background: rgba(201,168,76,0.08); }
+
+    .plan-list { display: flex; flex-direction: column; gap: 8px; margin-bottom: 22px; }
+    .plan-row { background: var(--surface); border-radius: 12px; border: 1px solid rgba(255,255,255,0.05); padding: 11px 14px; display: flex; align-items: center; gap: 12px; }
+    .plan-num { font-size: 12px; font-weight: 700; color: var(--muted); width: 14px; }
+    .plan-name { font-size: 14px; font-weight: 600; color: var(--text); }
+    .plan-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+    .plan-load { margin-left: auto; font-size: 14px; font-weight: 700; color: var(--gold-light); white-space: nowrap; }
+
+    .notes { background: var(--surface); border-radius: 14px; border: 1px solid rgba(255,255,255,0.06); margin-bottom: 24px; }
+    .notes summary { padding: 12px 14px; font-size: 13px; font-weight: 600; cursor: pointer; list-style: none; display: flex; justify-content: space-between; }
+    .notes summary::-webkit-details-marker { display: none; }
+    .notes[open] summary span { transform: rotate(180deg); }
+    .notes summary span { color: var(--muted); font-size: 11px; transition: transform 0.2s; }
+    .notes ul { padding: 0 14px 14px 30px; font-size: 13px; color: var(--muted); line-height: 1.55; }
+    .notes li { margin-bottom: 6px; }
 
     .nav-btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 24px; }
     .nav-btn { padding: 16px; border-radius: var(--radius); border: none; font-size: 15px; font-weight: 600; cursor: pointer; transition: transform 0.15s; }
@@ -232,10 +275,10 @@
     .done-sub { font-size: 15px; color: var(--muted); margin-bottom: 32px; }
 
     .done-summary { width: 100%; max-width: 360px; background: var(--surface); border-radius: var(--radius); overflow: hidden; border: 1px solid rgba(255,255,255,0.06); margin-bottom: 24px; }
-    .done-summary-row { display: flex; justify-content: space-between; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; }
+    .done-summary-row { display: flex; justify-content: space-between; gap: 12px; padding: 12px 16px; border-bottom: 1px solid rgba(255,255,255,0.05); font-size: 14px; text-align: left; }
     .done-summary-row:last-child { border-bottom: none; }
     .done-summary-label { color: var(--muted); }
-    .done-summary-val { color: var(--text); font-weight: 600; }
+    .done-summary-val { color: var(--text); font-weight: 600; text-align: right; }
 
     .done-btn { background: var(--surface); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 14px 32px; border-radius: var(--radius); font-size: 15px; font-weight: 600; cursor: pointer; }
 
@@ -341,126 +384,98 @@ const app  = initializeApp(FIREBASE_CONFIG);
 const auth = getAuth(app);
 const db   = initializeFirestore(app, { localCache: persistentLocalCache() });
 
-// ── Oefeningen-catalogus (canoniek: één record per beweging) ───────────────────
-// track:'weight' → belaste oefening (kg + reps); repMin–repMax is alleen het rep-doel
-// track:'reps'   → vast protocol (rehab/plyo/power/holds)
-// Geen automatische progressie: de app onthoudt de laatst ingevulde sets, ophogen doe je zelf.
-const EXERCISES = {
-  // Bovenlichaam push/pull
-  'bench-press':       { name: 'Barbell bench press',          track:'weight', repMin:5,  repMax:8, sets:[{reps:10,weight:65},{reps:8,weight:75},{reps:6,weight:80},{reps:6,weight:80}] },
-  'incline-bench':     { name: 'Incline barbell bench press',  track:'weight', repMin:6,  repMax:10, sets:[{reps:10,weight:60},{reps:8,weight:67.5},{reps:6,weight:72.5},{reps:6,weight:72.5}] },
-  'ohp':               { name: 'Overhead press',               track:'weight', repMin:6,  repMax:8,  sets:[{reps:8,weight:42.5},{reps:6,weight:47.5},{reps:6,weight:47.5}] },
-  'db-shoulder-press': { name: 'Dumbbell shoulder press',      track:'weight', repMin:8,  repMax:12, sets:[{reps:10,weight:18},{reps:10,weight:20},{reps:8,weight:20}] },
-  'pull-up':           { name: 'Pull ups',           bw:true,  track:'weight', repMin:5,  repMax:8,  sets:[{reps:8,weight:0},{reps:6,weight:5},{reps:5,weight:7.5},{reps:5,weight:7.5}] },
-  'lat-pulldown':      { name: 'Lat pulldown',                 track:'weight', repMin:8,  repMax:12, sets:[{reps:10,weight:59},{reps:8,weight:66},{reps:6,weight:73},{reps:6,weight:73}] },
-  'tbar-row':          { name: 'T-Bar row',                    track:'weight', repMin:8,  repMax:10, sets:[{reps:10,weight:35},{reps:8,weight:42.5},{reps:8,weight:42.5}] },
-  'chest-row':         { name: 'Chest-supported row',          track:'weight', repMin:8,  repMax:10, sets:[{reps:10,weight:35},{reps:8,weight:42.5},{reps:8,weight:45}] },
-  'barbell-row':       { name: 'Barbell row',                  track:'weight', repMin:6,  repMax:10, sets:[{reps:8,weight:40},{reps:8,weight:45},{reps:8,weight:45}] },
-  'pec-fly':           { name: 'Pec fly',                      track:'weight', repMin:10, repMax:12, sets:[{reps:12,weight:16},{reps:10,weight:18},{reps:10,weight:18}] },
-  'reverse-pec-deck':  { name: 'Reverse pec deck',             track:'weight', repMin:12, repMax:20, sets:[{reps:12,weight:4.5},{reps:12,weight:4.5},{reps:12,weight:4.5}] },
-  'face-pulls':        { name: 'Face pulls',                   track:'weight', repMin:12, repMax:20, sets:[{reps:15,weight:18},{reps:15,weight:18},{reps:15,weight:18}] },
-  'farmer-carry':      { name: 'Farmer carry',                 track:'weight', repMin:20, repMax:30, sets:[{reps:25,weight:30},{reps:25,weight:30},{reps:25,weight:30}] },
-  // Onderlichaam
-  'squat':             { name: 'Back squat',                  track:'weight', repMin:5,  repMax:8,  sets:[{reps:8,weight:30},{reps:8,weight:35},{reps:8,weight:35},{reps:8,weight:35}] },
-  'deadlift':          { name: 'Deadlift',                    track:'weight', repMin:4,  repMax:6,  sets:[{reps:5,weight:50},{reps:5,weight:60},{reps:5,weight:60},{reps:5,weight:60}] },
-  'romanian-deadlift': { name: 'Romanian deadlift',           track:'weight', repMin:6,  repMax:10, sets:[{reps:8,weight:35},{reps:8,weight:45},{reps:8,weight:45},{reps:8,weight:45}] },
-  'hack-squat':        { name: 'Hack squat',                  track:'weight', repMin:8,  repMax:10, sets:[{reps:10,weight:null},{reps:8,weight:null},{reps:8,weight:null}] },
-  'hip-thrust':        { name: 'Hip thrust',                  track:'weight', repMin:8,  repMax:12, sets:[{reps:10,weight:25},{reps:8,weight:35},{reps:8,weight:35}] },
-  'step-up':           { name: 'Step-up',                     track:'weight', repMin:8,  repMax:10, sets:[{reps:8,weight:10},{reps:8,weight:10},{reps:8,weight:10}] },
-  'sl-rdl':            { name: 'Single-leg Romanian deadlift',track:'weight', repMin:10, repMax:12, sets:[{reps:10,weight:12},{reps:10,weight:12},{reps:10,weight:12}] },
-  'lying-leg-curl':    { name: 'Lying leg curl',              track:'weight', repMin:10, repMax:12, sets:[{reps:12,weight:27},{reps:10,weight:32},{reps:10,weight:32}] },
-  'seated-leg-curl':   { name: 'Seated leg curl',             track:'weight', repMin:10, repMax:15, sets:[{reps:12,weight:27},{reps:10,weight:32},{reps:10,weight:32}] },
-  'calf-raise':        { name: 'Standing calf raise',         track:'weight', repMin:10, repMax:12, sets:[{reps:12,weight:20},{reps:10,weight:25},{reps:10,weight:25}] },
-  // Core (belast)
-  'cable-crunch':      { name: 'Cable crunch',                track:'weight', repMin:10, repMax:15, sets:[{reps:12,weight:32},{reps:10,weight:41},{reps:10,weight:41}] },
-  'cable-rotation':    { name: 'Cable rotation',              track:'weight', repMin:10, repMax:12, sets:[{reps:12,weight:27},{reps:10,weight:36},{reps:10,weight:36}] },
-  'landmine-twist':    { name: 'Landmine twist',              track:'weight', repMin:10, repMax:12, sets:[{reps:12,weight:10},{reps:12,weight:10},{reps:12,weight:10}] },
-  'pallof-press':      { name: 'Pallof press',                track:'weight', repMin:10, repMax:15, sets:[{reps:12,weight:23},{reps:12,weight:27},{reps:12,weight:27}] },
-  // Nieuw schema okt 2026 — startgewichten afgeleid van laatst gelogde cijfers
-  'farmer-hold':       { name: 'Farmer hold (sec)',           track:'weight', repMin:30, repMax:45, sets:[{reps:30,weight:40},{reps:30,weight:40},{reps:30,weight:40}] },
-  'seated-calf-raise': { name: 'Seated calf raise',           track:'weight', repMin:10, repMax:15, sets:[{reps:12,weight:30},{reps:12,weight:30},{reps:12,weight:30}] },
-  'leg-press':         { name: 'Leg press',                   track:'weight', repMin:8,  repMax:12, sets:[{reps:10,weight:100},{reps:10,weight:100},{reps:10,weight:100}] },
-  'incline-db-press':  { name: 'Incline dumbbell press',      track:'weight', repMin:8,  repMax:12, sets:[{reps:10,weight:24},{reps:10,weight:24},{reps:10,weight:24}] },
-  'seated-cable-row':  { name: 'Seated cable row',            track:'weight', repMin:8,  repMax:12, sets:[{reps:10,weight:55},{reps:10,weight:55},{reps:10,weight:55}] },
-  'cable-lateral-raise': { name: 'Cable lateral raise',       track:'weight', repMin:12, repMax:15, sets:[{reps:12,weight:5},{reps:12,weight:5}] },
-  // Rehab / plyo / power / holds — vast protocol (reps-only)
-  'band-walk':         { name: 'Lateral band walk',  bw:true,  track:'reps', sets:[{reps:15,weight:null},{reps:15,weight:null},{reps:15,weight:null}] },
-  'bulgarian-split-squat': { name: 'Bulgarian split squat', track:'weight', repMin:8, repMax:10, sets:[{reps:10,weight:10},{reps:8,weight:12.5},{reps:8,weight:12.5}] },
-  'pogos':             { name: 'Pogos',              bw:true,  track:'reps', sets:[{reps:20,weight:null},{reps:20,weight:null},{reps:20,weight:null}] },
-  'box-landing':       { name: 'Box landing',        bw:true,  track:'reps', sets:[{reps:5,weight:null},{reps:5,weight:null},{reps:5,weight:null}] },
-  'cmj':               { name: 'Countermovement jump',bw:true, track:'reps', sets:[{reps:5,weight:null},{reps:5,weight:null},{reps:5,weight:null}] },
-  'lateral-step-down': { name: 'Lateral step-down',  bw:true,  track:'reps', sets:[{reps:10,weight:null},{reps:10,weight:null},{reps:10,weight:null}] },
-  'y-balance':         { name: 'Single-leg balance reach', bw:true, track:'reps', sets:[{reps:5,weight:null},{reps:5,weight:null}] },
-  'copenhagen-plank':  { name: 'Copenhagen plank',   bw:true,  track:'reps', sets:[{reps:20,weight:null},{reps:20,weight:null},{reps:20,weight:null}] },
-  'mb-chest-pass':     { name: 'Med ball chest pass',          track:'reps', sets:[{reps:5,weight:5},{reps:5,weight:5},{reps:5,weight:5},{reps:5,weight:5}] },
-  'mb-rot-throw':      { name: 'Med ball rotational throw',     track:'reps', sets:[{reps:5,weight:5},{reps:5,weight:5},{reps:5,weight:5}] },
+// ── Programma: Upper/Lower A/B ────────────────────────────────────────────────
+// Vier krachttrainingen per week (max. ~45 min) naast grappling.
+// warmup: vaste opbouwsets [gewicht, reps] — referentiewaarden, schuiven NIET mee met het werkgewicht.
+// sets/repMin/repMax/start: standaard aantal werksets, doel-reprange en startgewicht (eerste sessie).
+// Geen automatische progressie: de app neemt het laatst gebruikte werkgewicht per trainingsdag mee.
+const LOAD = {
+  barbell: { col: 'Gewicht (kg)',         head: 'Gewicht (kg)',  fmt: w => `${fmtW(w)} kg` },
+  db:      { col: 'Gewicht per hand (kg)', head: 'Per hand (kg)', fmt: w => `${fmtW(w)} kg p/h` },
+  extra:   { col: 'Extra gewicht (kg)',    head: 'Extra (kg)',    fmt: w => `+${fmtW(w)} kg` },
 };
 
-// ── Workouts: verwijzen naar canonieke oefeningen (slots) ──────────────────────
-// Gewicht is gedeeld via EXERCISES/opslag; aantal sets + rep-doel zijn per workout.
-const WORKOUTS = {
-  'lower-a': { name: 'Lower A', day: 'Dinsdag', icon: '🦵', accent: '#3b82f6', slots: [
-    { ex:'squat', sets:3 }, { ex:'romanian-deadlift', sets:3 }, { ex:'bulgarian-split-squat', sets:2 },
-    { ex:'seated-leg-curl', sets:3 }, { ex:'seated-calf-raise', sets:3 }, { ex:'cable-crunch', sets:2 },
+const GENERAL_WARMUP = {
+  upper: [
+    { name: 'Fietsen',                       load: '—',               sets: 1, dose: '5–10 min' },
+    { name: 'Around the world (plate halo)', load: '10 kg',           sets: 3, dose: '15 links + 15 rechts per set' },
+  ],
+  lower: [
+    { name: 'Fietsen',                       load: '—',               sets: 1, dose: '5–10 min' },
+    { name: 'Bodyweight squat',              load: 'Lichaamsgewicht', sets: 1, dose: '10' },
+    { name: 'Hip hinge',                     load: 'Onbelast',        sets: 1, dose: '10' },
+  ],
+};
+
+const PROGRAM = {
+  'upper-a': { name: 'Upper A', focus: 'Barbell focus', icon: '💪', warmup: 'upper', exercises: [
+    { id: 'bench-press',       name: 'Barbell bench press',     load: 'barbell', sets: 3, repMin: 3, repMax: 5, start: 85,   step: 1.25,
+      warmup: [[15, 10], [45, 5], [65, 3], [77.5, 1]] },
+    { id: 'pull-up',           name: 'Weighted pull-ups',       load: 'extra',   sets: 3, repMin: 3, repMax: 5, start: 10,   step: 1.25,
+      warmup: [[0, 5], [5, 2]] },
+    { id: 'ohp',               name: 'Barbell overhead press',  load: 'barbell', sets: 2, repMin: 4, repMax: 6, start: 42.5, step: 1.25,
+      warmup: [[25, 5], [35, 2]] },
   ]},
-  'upper-a': { name: 'Upper A', day: 'Donderdag', icon: '💪', accent: '#c9a84c', slots: [
-    { ex:'bench-press', sets:3 }, { ex:'pull-up', sets:3 }, { ex:'db-shoulder-press', sets:2 },
-    { ex:'barbell-row', sets:3 }, { ex:'face-pulls', sets:2 }, { ex:'farmer-hold', sets:3 },
+  'lower-a': { name: 'Lower A', focus: 'Squat focus', icon: '🦵', warmup: 'lower', exercises: [
+    { id: 'squat',             name: 'Back squat',              load: 'barbell', sets: 3, repMin: 3, repMax: 5, start: 82.5, step: 2.5,
+      warmup: [[15, 10], [45, 5], [65, 3], [75, 1]] },
+    { id: 'romanian-deadlift', name: 'Romanian deadlift (RDL)', load: 'barbell', sets: 2, repMin: 4, repMax: 6, start: 75,   step: 2.5,
+      warmup: [[45, 5], [65, 3]] },
   ]},
-  'lower-b': { name: 'Lower B', day: 'Zaterdag', icon: '🦵', accent: '#ef4444', slots: [
-    { ex:'deadlift', sets:3 }, { ex:'leg-press', sets:3 }, { ex:'hip-thrust', sets:2 },
-    { ex:'seated-leg-curl', sets:2 }, { ex:'seated-calf-raise', sets:3 }, { ex:'cable-rotation', sets:2 },
+  'upper-b': { name: 'Upper B', focus: 'Dumbbell focus', icon: '💪', warmup: 'upper', exercises: [
+    { id: 'pull-up',           name: 'Weighted pull-ups',       load: 'extra',   sets: 3, repMin: 3, repMax: 5, start: 10,   step: 1.25,
+      warmup: [[0, 5], [5, 2]] },
+    { id: 'incline-db-press',  name: 'Incline dumbbell press',  load: 'db',      sets: 3, repMin: 4, repMax: 6, start: 32,   step: 2,
+      warmup: [[16, 8], [24, 4], [28, 2]] },
+    { id: 'db-shoulder-press', name: 'Dumbbell shoulder press', load: 'db',      sets: 2, repMin: 4, repMax: 6, start: 26,   step: 2,
+      warmup: [[18, 5], [22, 2]] },
   ]},
-  'upper-b': { name: 'Upper B', day: 'Zondag', icon: '💪', accent: '#8b5cf6', slots: [
-    { ex:'incline-db-press', sets:3 }, { ex:'lat-pulldown', sets:3 }, { ex:'seated-cable-row', sets:3 },
-    { ex:'cable-lateral-raise', sets:2 }, { ex:'reverse-pec-deck', sets:2 }, { ex:'pallof-press', sets:2 },
-  ]},
-  'full-body': { name: 'Full body', day: 'Vervangend', icon: '🏋️', accent: '#f59e0b', slots: [
-    { ex:'squat', sets:3 }, { ex:'bench-press', sets:3 }, { ex:'romanian-deadlift', sets:3 },
-    { ex:'pull-up', sets:3 }, { ex:'seated-cable-row', sets:2 }, { ex:'pallof-press', sets:2 },
+  'lower-b': { name: 'Lower B', focus: 'Deadlift focus', icon: '🦵', warmup: 'lower', exercises: [
+    { id: 'deadlift',          name: 'Deadlift',                load: 'barbell', sets: 3, repMin: 2, repMax: 4, start: 130,  step: 2.5,
+      note: 'Straps indien nodig.',
+      warmup: [[55, 5], [85, 3], [105, 2], [120, 1]] },
+    { id: 'squat',             name: 'Back squat (licht)',      load: 'barbell', sets: 2, repMin: 4, repMax: 6, start: 70,   step: 2.5,
+      light: true,
+      warmup: [[15, 8], [45, 5], [60, 2]] },
   ]},
 };
 
-// ── Catalogus-helpers ──────────────────────────────────────────────────────────
+// Trainingen die niet meer in het schema zitten, maar wel in de geschiedenis staan.
+const LEGACY_WORKOUTS = { 'full-body': { name: 'Full body', icon: '🏋️' } };
+const workoutMeta = wid => PROGRAM[wid] || LEGACY_WORKOUTS[wid] || { name: wid, icon: '🏋️' };
 
-// Zet een workout om naar concrete oefeningen (catalogus + slot-prescriptie).
-function resolveWorkout(wid) {
-  return WORKOUTS[wid].slots.map(slot => {
-    const c = EXERCISES[slot.ex];
-    return {
-      id: slot.ex, name: c.name, bw: !!c.bw, track: c.track,
-      repMin: slot.repMin ?? c.repMin, repMax: slot.repMax ?? c.repMax,
-      nSets: slot.sets ?? c.sets.length, defaultSets: c.sets,
-    };
-  });
+// Werkgewicht-staat per trainingsdag: A en B apart (bijv. 'upper-a:pull-up' ≠ 'upper-b:pull-up').
+const stateKey = (wid, exId) => `${wid}:${exId}`;
+
+// ── Helpers ──────────────────────────────────────────────────────────────────
+const fmtW = w => (Math.round(w * 100) / 100).toString().replace('.', ',');
+const fmtLoad = (w, load) => (typeof w === 'number' ? LOAD[load].fmt(w) : '—');
+const isPerformed = s => typeof s.reps === 'number' && s.reps > 0;
+const repRange = ex => ex.repMin === ex.repMax ? `${ex.repMin}` : `${ex.repMin}–${ex.repMax}`;
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+// Voorgevulde werksets: standaard aantal, laatst gebruikte werkgewicht (of startgewicht), reps leeg.
+function prefillSets(ex, saved) {
+  const prev = saved && Array.isArray(saved.sets)
+    ? saved.sets.map(s => s.weight).filter(w => typeof w === 'number')
+    : [];
+  return Array.from({ length: ex.sets }, (_, i) => ({
+    weight: prev.length ? prev[Math.min(i, prev.length - 1)] : ex.start,
+    reps: null,
+  }));
 }
 
-// Bouw n sets uit een bronreeks (herhaal laatste indien te kort, kap indien te lang).
-function buildSets(n, src) {
-  const out = [];
-  for (let i = 0; i < n; i++) {
-    const s = src[Math.min(i, src.length - 1)] || { reps: null, weight: null };
-    out.push({ reps: s.reps, weight: s.weight });
-  }
-  return out;
-}
-
-// Zwaarste set uit een reeks (voor tabellen): belaste set, of anders max reps.
+// Zwaarste set uit een reeks: belaste set, of anders max reps.
 function topSet(sets) {
   if (!Array.isArray(sets) || !sets.length) return null;
   const weighted = sets.filter(s => typeof s.weight === 'number');
   if (weighted.length) {
     const w = Math.max(...weighted.map(s => s.weight));
-    const reps = (weighted.find(s => s.weight === w) || {}).reps;
+    const reps = Math.max(...weighted.filter(s => s.weight === w).map(s => s.reps ?? 0));
     return { kind: 'weight', weight: w, reps };
   }
   const reps = sets.filter(s => typeof s.reps === 'number').map(s => s.reps);
   return reps.length ? { kind: 'reps', reps: Math.max(...reps) } : null;
-}
-
-// Voorgevulde sets: precies wat je de vorige keer invulde (of de standaard bij een nieuwe oefening).
-function lastSets(ex, saved) {
-  return saved && Array.isArray(saved.sets) && saved.sets.length ? saved.sets : ex.defaultSets;
 }
 
 // ── Feedback (na afronden): sterker geworden vs niets nieuws ────────────────────
@@ -468,8 +483,7 @@ const epley  = (w, r) => (w > 0 && r > 0) ? w * (1 + r / 30) : 0;   // geschat 1
 const e1rmOf = sets => Math.max(0, ...(sets || []).map(s => epley(s.weight, s.reps)));
 const maxReps = sets => Math.max(0, ...(sets || []).map(s => (typeof s.reps === 'number' ? s.reps : 0)));
 
-// 'stronger' | 'weaker' | 'same' | 'new' — e1RM voor belaste lifts (schema-onafhankelijk),
-// anders reps (bodyweight/rehab). Zo telt een pure schema-omrekening als 'same'.
+// 'stronger' | 'weaker' | 'same' | 'new' — e1RM voor belaste lifts, anders reps.
 function progressStatus(oldSets, newSets) {
   if (!oldSets || !oldSets.length) return 'new';
   const oe = e1rmOf(oldSets), ne = e1rmOf(newSets);
@@ -484,26 +498,24 @@ function progressStatus(oldSets, newSets) {
   return 'same';
 }
 
-const fmtW = w => (Math.round(w * 10) / 10).toString().replace('.', ',');
-function fmtTopShort(sets, bw) {
+function fmtTopShort(sets, load) {
   const t = topSet(sets);
   if (!t) return '—';
   if (t.kind === 'reps') return `${t.reps} reps`;
-  if (bw && (t.weight === 0 || t.weight == null)) return `${t.reps} reps`;
-  const w = bw ? `+${fmtW(t.weight)}` : fmtW(t.weight);
-  return t.reps != null ? `${w}×${t.reps}` : `${w}kg`;
+  if (load === 'extra' && !t.weight) return `${t.reps} reps`;
+  const w = load === 'extra' ? `+${fmtW(t.weight)}` : fmtW(t.weight);
+  return t.reps ? `${w}×${t.reps}` : `${w}kg`;
 }
 
 // Bouw de Telegram-tekst: totale feedback — sterker / minder / gelijk.
 function buildFeedbackText(wid, durationMin, items) {
-  const w = WORKOUTS[wid];
+  const w = PROGRAM[wid];
   const strong = items.filter(i => i.status === 'stronger');
   const weak   = items.filter(i => i.status === 'weaker');
-  // "Gelijk": belaste lifts die op niveau bleven (rehab/plyo op protocol laten we weg).
-  const same   = items.filter(i => (i.status === 'same' || i.status === 'new') && i.ex.track === 'weight' && !i.ex.bw);
+  const same   = items.filter(i => i.status === 'same' || i.status === 'new');
 
-  const beforeAfter = i => `• ${i.ex.name}: ${fmtTopShort(i.oldSets, i.ex.bw)} → ${fmtTopShort(i.newSets, i.ex.bw)}`;
-  const huidig      = i => `• ${i.ex.name}: ${fmtTopShort(i.newSets, i.ex.bw)}`;
+  const beforeAfter = i => `• ${i.ex.name}: ${fmtTopShort(i.oldSets, i.ex.load)} → ${fmtTopShort(i.newSets, i.ex.load)}`;
+  const huidig      = i => `• ${i.ex.name}: ${fmtTopShort(i.newSets, i.ex.load)}`;
 
   let msg = `${w.icon} ${w.name} afgerond · ${durationMin} min\n`;
 
@@ -517,16 +529,21 @@ function buildFeedbackText(wid, durationMin, items) {
 }
 
 // ── Session state ─────────────────────────────────────────────────────────────
-let uid              = null;
-let currentWid       = null;
-let currentIdx       = 0;
-let sessionSets      = {};
-let currentExercises = [];
-let startTime        = null;
+let uid          = null;
+let currentWid   = null;
+let currentIdx   = 0;
+let steps        = [];   // [{kind:'warmup'}, {kind:'exercise', ex}, ...]
+let sessionSets  = {};   // { exId: [{weight, reps}] }
+let prevSaved    = {};   // { exId: {sets, updatedAt} | null } — vorige sessie van deze trainingsdag
+let startTime    = null;
+let saving       = false;
+
+const currentEx = () => steps[currentIdx] && steps[currentIdx].ex;
 
 // ── Refs ──────────────────────────────────────────────────────────────────────
 const exerciseStateRef = () => doc(db, 'users', uid, 'meta', 'exercise_state');
 const historyRef       = () => doc(db, 'users', uid, 'meta', 'workout_history');
+const sessionRef       = id => doc(db, 'users', uid, 'workout_sessions', id);
 
 // ── Auth ──────────────────────────────────────────────────────────────────────
 onAuthStateChanged(auth, async user => {
@@ -551,7 +568,8 @@ document.getElementById('signoutBtn').addEventListener('click', async () => {
 });
 
 // ── Firestore helpers ─────────────────────────────────────────────────────────
-// Gedeelde oefening-staat: { <canonieke-id>: { sets:[{reps,weight}], updatedAt } }
+// meta/exercise_state: { '<wid>:<oefening>': { sets:[{weight,reps}], updatedAt } }
+// Oude sleutels (vorig schema, zonder trainingsdag) blijven ongemoeid staan.
 async function loadExerciseState() {
   const snap = await getDoc(exerciseStateRef());
   return snap.exists() ? snap.data() : {};
@@ -578,7 +596,7 @@ async function renderSelection() {
   const grid = document.getElementById('workoutGrid');
   grid.innerHTML = '';
 
-  Object.entries(WORKOUTS).forEach(([wid, w]) => {
+  Object.entries(PROGRAM).forEach(([wid, w]) => {
     const last     = hist.find(h => h.wid === wid);
     const lastText = last ? relDate(last.date) : 'Nog niet gedaan';
 
@@ -589,7 +607,7 @@ async function renderSelection() {
       <div>
         <div class="wcard-icon">${w.icon}</div>
         <div class="wcard-name">${w.name}</div>
-        <div class="wcard-count">${w.day ? w.day + ' · ' : ''}${w.slots.length} oefeningen</div>
+        <div class="wcard-count">${w.focus} · ${w.exercises.length} oefeningen</div>
       </div>
       <div class="wcard-last">${lastText}</div>
     `;
@@ -604,12 +622,12 @@ async function renderSelection() {
     list.innerHTML = '<p style="color:var(--muted);font-size:13px;padding:4px">Nog geen trainingen opgeslagen.</p>';
   } else {
     hist.slice(0, 5).forEach(h => {
-      const w = WORKOUTS[h.wid];
+      const w = workoutMeta(h.wid);
       const el = document.createElement('div');
       el.className = 'history-item';
       el.innerHTML = `
         <div>
-          <div class="history-name">${w.icon} ${w.name}</div>
+          <div class="history-name">${w.icon} ${esc(w.name)}</div>
           <div class="history-date">${absDate(h.date)}</div>
         </div>
         <div style="font-size:13px;color:var(--muted)">${h.duration ? h.duration + ' min' : ''}</div>
@@ -659,7 +677,7 @@ async function renderDashboard() {
   }).join('');
 
   // ── Per workout type: last done + total count ─────────────────────────────
-  const typeRows = Object.entries(WORKOUTS).map(([wid, w]) => {
+  const typeRows = Object.entries(PROGRAM).map(([wid, w]) => {
     const sessions = hist.filter(h => h.wid === wid);
     const last     = sessions[0];
     const lastText = last ? relDate(last.date) : '—';
@@ -683,32 +701,34 @@ async function renderDashboard() {
   const thisMonth      = hist.filter(h => new Date(h.date) >= thisMonthStart).length;
   const avgDuration    = hist.length ? Math.round(hist.reduce((s,h) => s+(h.duration||0), 0) / hist.length) : 0;
 
-  // ── Per oefening: laatst gedaan (gedeeld, geen duplicaten) ─────────────────────
-  const fmtTop = (t, bw) => {
+  // ── Per trainingsdag: werkgewicht van de laatste sessie ───────────────────────
+  const fmtTop = (t, load) => {
     if (!t) return '—';
     if (t.kind === 'reps') return `${t.reps} reps`;
-    if (bw && t.weight === 0) return `${t.reps ?? '—'} reps (bw)`;
-    const w = bw ? `+${t.weight} kg` : `${t.weight} kg`;
-    return t.reps != null ? `${w} × ${t.reps}` : w;
+    return t.reps ? `${fmtLoad(t.weight, load)} × ${t.reps}` : fmtLoad(t.weight, load);
   };
-  const exRow = (id) => {
-    const c     = EXERCISES[id];
-    const saved = state[id] && Array.isArray(state[id].sets) && state[id].sets.length ? state[id].sets : null;
-    const last  = saved ? topSet(saved) : null;
+  const dayBlocks = Object.entries(PROGRAM).map(([wid, w]) => {
+    const rows = w.exercises.map(ex => {
+      const saved = state[stateKey(wid, ex.id)];
+      const sets  = saved && Array.isArray(saved.sets) && saved.sets.length ? saved.sets : null;
+      const val   = sets ? fmtTop(topSet(sets), ex.load) : fmtLoad(ex.start, ex.load);
+      const sub   = sets ? `laatst · ${relDate(saved.updatedAt)}` : 'startgewicht';
+      return `
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-radius:12px;border:1px solid rgba(255,255,255,0.05)">
+          <div style="min-width:0">
+            <div style="font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${ex.name}</div>
+            <div style="font-size:11px;color:var(--muted);margin-top:2px">${ex.sets} × ${repRange(ex)} reps</div>
+          </div>
+          <div style="text-align:right;flex-shrink:0;padding-left:12px">
+            <div style="font-size:14px;font-weight:700;color:${sets ? 'var(--gold-light)' : 'var(--muted)'}">${val}</div>
+            <div style="font-size:10px;color:var(--muted)">${sub}</div>
+          </div>
+        </div>`;
+    }).join('');
     return `
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--surface);border-radius:12px;border:1px solid rgba(255,255,255,0.05)">
-        <div style="min-width:0">
-          <div style="font-size:14px;font-weight:600;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${c.name}</div>
-        </div>
-        <div style="text-align:right;flex-shrink:0;padding-left:12px">
-          <div style="font-size:14px;font-weight:700;color:var(--gold-light)">${fmtTop(last, c.bw)}</div>
-          <div style="font-size:10px;color:var(--muted)">laatst</div>
-        </div>
-      </div>`;
-  };
-  const ids       = Object.keys(EXERCISES);
-  const liftRows  = ids.filter(id => EXERCISES[id].track === 'weight').map(exRow).join('');
-  const protoRows = ids.filter(id => EXERCISES[id].track === 'reps').map(exRow).join('');
+      <div style="font-size:12px;font-weight:700;color:var(--text);margin:0 4px 8px">${w.icon} ${w.name} <span style="color:var(--muted);font-weight:500">· ${w.focus}</span></div>
+      <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:18px">${rows}</div>`;
+  }).join('');
 
   body.innerHTML = `
     ${SECTION('Frequentie (8 weken)')}
@@ -732,11 +752,8 @@ async function renderDashboard() {
     ${SECTION('Per training')}
     <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:24px">${typeRows}</div>
 
-    ${SECTION('Oefeningen — laatst gedaan → volgende target')}
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:24px">${liftRows}</div>
-
-    ${SECTION('Rehab / plyo / vast protocol')}
-    <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:12px">${protoRows}</div>
+    ${SECTION('Werkgewichten — zwaarste set vorige sessie')}
+    ${dayBlocks}
   `;
 }
 
@@ -746,18 +763,20 @@ async function startWorkout(wid) {
   currentIdx = 0;
   startTime  = Date.now();
 
+  const w     = PROGRAM[wid];
   const state = await loadExerciseState();
-  currentExercises = resolveWorkout(wid);
+  steps       = [{ kind: 'warmup' }, ...w.exercises.map(ex => ({ kind: 'exercise', ex }))];
   sessionSets = {};
-  currentExercises.forEach(ex => {
-    // Gedeelde staat → laatst ingevulde sets, ongewijzigd.
-    const target = lastSets(ex, state[ex.id] || null);
-    sessionSets[ex.id] = buildSets(ex.nSets, target).map(s => ({ reps: s.reps, weight: s.weight, done: false }));
+  prevSaved   = {};
+  w.exercises.forEach(ex => {
+    const saved = state[stateKey(wid, ex.id)];
+    prevSaved[ex.id]   = saved && Array.isArray(saved.sets) && saved.sets.length ? saved : null;
+    sessionSets[ex.id] = prefillSets(ex, prevSaved[ex.id]);
   });
 
-  document.getElementById('activeTitle').textContent = WORKOUTS[wid].name;
+  document.getElementById('activeTitle').textContent = w.name;
   showScreen('screen-active');
-  renderExercise();
+  renderStep();
 }
 
 document.getElementById('topbarBack').addEventListener('click', () => {
@@ -770,12 +789,12 @@ document.getElementById('doneHomeBtn').addEventListener('click', async () => {
   showScreen('screen-select');
 });
 
-function renderExercise() {
-  const ex     = currentExercises[currentIdx];
-  const total  = currentExercises.length;
-  const sets   = sessionSets[ex.id];
+function renderStep() {
+  const step  = steps[currentIdx];
+  const total = steps.length;
 
-  document.getElementById('progressLabel').textContent = ex.name.length > 28 ? ex.name.slice(0,28)+'…' : ex.name;
+  const label = step.kind === 'warmup' ? 'Algemene warming-up' : step.ex.name;
+  document.getElementById('progressLabel').textContent = label.length > 28 ? label.slice(0,28)+'…' : label;
   document.getElementById('progressCount').textContent = `${currentIdx + 1} / ${total}`;
   document.getElementById('progressFill').style.width  = ((currentIdx + 1) / total * 100) + '%';
 
@@ -788,133 +807,260 @@ function renderExercise() {
     `<div class="exercise-dot${i < currentIdx ? ' done' : i === currentIdx ? ' current' : ''}"></div>`
   ).join('');
 
-  const setsHtml = sets.map((s, si) => `
-    <div class="set-row${s.done ? ' set-completed' : ''}" id="set-row-${si}">
-      <span class="set-label">Set ${si+1}</span>
-      <div class="set-fields">
-        <div class="set-input-group">
-          <button class="stepper-btn" data-action="adj" data-field="reps" data-si="${si}" data-delta="-1">−</button>
-          <input class="stepper-val" type="number" id="reps-${si}"
-            data-field="reps" data-si="${si}"
-            value="${s.reps ?? ''}" placeholder="—"
-            style="width:${Math.max(36, String(s.reps ?? '').length * 12)}px">
-          <button class="stepper-btn" data-action="adj" data-field="reps" data-si="${si}" data-delta="1">+</button>
-        </div>
-        <span class="set-sep">×</span>
-        <div class="set-input-group">
-          <button class="stepper-btn" data-action="adj" data-field="weight" data-si="${si}" data-delta="-2.5">−</button>
-          <input class="stepper-val" type="number" id="weight-${si}"
-            data-field="weight" data-si="${si}"
-            value="${s.weight ?? ''}" placeholder="—" step="2.5"
-            style="width:${Math.max(36, String(s.weight ?? '').length * 12)}px">
-          <button class="stepper-btn" data-action="adj" data-field="weight" data-si="${si}" data-delta="2.5">+</button>
-        </div>
-        <span class="set-unit">${ex.bw ? '+kg' : 'kg'}</span>
-      </div>
-      <button class="set-done-btn" data-action="toggle" data-si="${si}">✓</button>
-    </div>
-  `).join('');
-
   const isLast  = currentIdx === total - 1;
   const isFirst = currentIdx === 0;
-
-  const repHint = ex.track === 'weight'
-    ? `doel ${ex.repMin === ex.repMax ? ex.repMin : ex.repMin + '–' + ex.repMax} reps`
-    : 'vast protocol';
-
-  wrap.innerHTML = `
-    <div class="exercise-name">${ex.name}</div>
-    <div style="font-size:12px;color:var(--muted);margin:-2px 0 14px">${ex.nSets} sets · ${repHint}</div>
-    <div class="exercise-dots">${dots}</div>
-    <div class="sets-list">${setsHtml}</div>
+  const navHtml = `
     <div class="nav-btns">
       <button class="nav-btn nav-btn-prev" data-action="prev" ${isFirst ? 'disabled' : ''}>← Vorige</button>
       <button class="nav-btn nav-btn-next ${isLast ? 'nav-btn-finish' : ''}" data-action="${isLast ? 'finish' : 'next'}">
-        ${isLast ? 'Afronden ✓' : 'Volgende →'}
+        ${isLast ? 'Afronden ✓' : isFirst ? 'Start →' : 'Volgende →'}
       </button>
-    </div>
-  `;
+    </div>`;
+
+  wrap.innerHTML = (step.kind === 'warmup' ? warmupHtml(dots) : exerciseHtml(step.ex, dots)) + navHtml;
 }
 
-// ── Event delegation (één listener voor alle knoppen in de oefening) ──────────
+// Stap 0: algemene warming-up + overzicht van de vaste hoofdoefeningen.
+function warmupHtml(dots) {
+  const w     = PROGRAM[currentWid];
+  const items = GENERAL_WARMUP[w.warmup];
+  return `
+    <div class="exercise-name">Algemene warming-up</div>
+    <div class="exercise-meta">${w.name} · ${w.focus}</div>
+    <div class="exercise-dots">${dots}</div>
+
+    <table class="ref-table wu">
+      <thead><tr><th>Oefening</th><th>Gewicht</th><th class="num">Sets</th><th>Reps / duur</th></tr></thead>
+      <tbody>${items.map(it => `
+        <tr><td>${it.name}</td><td class="dim">${it.load}</td><td class="num">${it.sets}</td><td>${it.dose}</td></tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="ref-note">Bij tijdgebrek: korter fietsen — niet de rust tussen zware sets inkorten.</div>
+
+    <div class="block-label">Hoofdoefeningen</div>
+    <div class="plan-list">${w.exercises.map((ex, i) => `
+      <div class="plan-row">
+        <span class="plan-num">${i + 1}</span>
+        <div>
+          <div class="plan-name">${ex.name}</div>
+          <div class="plan-sub">${ex.sets} × ${repRange(ex)} reps${ex.light ? ' · licht' : ''}</div>
+        </div>
+        <div class="plan-load">${fmtLoad(sessionSets[ex.id][0] && sessionSets[ex.id][0].weight, ex.load)}</div>
+      </div>`).join('')}
+    </div>
+
+    <details class="notes">
+      <summary>Trainingsnotities <span>▼</span></summary>
+      <ul>
+        <li>Haltergewichten zijn totaal, incl. stang (15 kg). Dumbbells per hand; pull-ups = extra gewicht bovenop lichaamsgewicht.</li>
+        <li>Zware werksets: ~2 reps over (RIR 2). Lichte werksets: ~3–4 reps over.</li>
+        <li>Progressie: verhoog pas als alle sets de bovengrens halen met ~2 reps over. Stappen: 1,25–2,5 kg upper, 2,5–5 kg lower, dumbbells het volgende gewicht. De app verhoogt nooit zelf.</li>
+        <li>Rust: lichte opbouw 30–45 s, zwaardere opbouw 60–90 s, laatste opbouwset ~2 min, zware werksets 3–4 min, lichte werksets 1,5–2 min.</li>
+        <li>Opbouwsets zijn vaste referentiewaarden en tellen niet mee voor progressie. Rond af of pas aan bij pijn of veranderde werkgewichten.</li>
+        <li>Aanhoudend vermoeid? Eerst het volume van de tweede oefening op de lower-dagen verminderen.</li>
+      </ul>
+    </details>`;
+}
+
+// Stap 1..n: vaste opbouwtabel (niet bewerkbaar) + interactieve werksettabel.
+function exerciseHtml(ex, dots) {
+  const L    = LOAD[ex.load];
+  const prev = prevSaved[ex.id];
+  const prevLine = prev
+    ? `<span class="prev">Vorige keer${prev.updatedAt ? ' (' + absDate(prev.updatedAt) + ')' : ''}: ${prev.sets.map(s => fmtSetShort(s, ex.load)).join(' · ')}</span>`
+    : `Eerste sessie · startgewicht ${fmtLoad(ex.start, ex.load)}`;
+
+  return `
+    <div class="exercise-name">${ex.name}</div>
+    <div class="exercise-meta">${ex.sets} werksets · doel ${repRange(ex)} reps${ex.light ? ' · licht' : ''}<br>${prevLine}</div>
+    <div class="exercise-dots">${dots}</div>
+
+    <div class="block-label">Opbouwsets <span class="block-hint" style="color:var(--muted);font-weight:500">vast</span></div>
+    <table class="ref-table">
+      <thead><tr><th>Set</th><th class="num">${L.col}</th><th class="num">Reps</th></tr></thead>
+      <tbody>${ex.warmup.map(([w, r], i) => `
+        <tr><td class="dim">${i + 1}</td><td class="num">${fmtW(w)}</td><td class="num">${r}</td></tr>`).join('')}
+      </tbody>
+    </table>
+    <div class="ref-note">Rust: lichte sets 30–45 s · zwaardere 60–90 s · na de laatste ~2 min.</div>
+
+    <div class="block-label">Werksets <span class="block-hint">doel ${repRange(ex)} reps</span></div>
+    <div class="work-head"><span>Set</span><span>${L.head}</span><span>Reps</span><span></span></div>
+    <div class="work-list" id="workSets">${workRowsHtml(ex)}</div>
+    <button class="add-set-btn" data-action="add-set">+ Set toevoegen</button>
+    <div class="ref-note">${ex.light ? 'Licht: ~3–4 reps over · rust 1,5–2 min' : 'Zwaar: ~2 reps over (RIR 2) · rust 3–4 min'}${ex.note ? ' · ' + ex.note : ''}</div>`;
+}
+
+function fmtSetShort(s, load) {
+  const w = typeof s.weight === 'number' ? (load === 'extra' ? `+${fmtW(s.weight)}` : fmtW(s.weight)) : '—';
+  return `${w}×${s.reps ?? '—'}`;
+}
+
+function workRowsHtml(ex) {
+  const sets = sessionSets[ex.id];
+  return sets.map((s, si) => `
+    <div class="set-row work-row${isPerformed(s) ? ' set-logged' : ''}" id="set-row-${si}">
+      <span class="set-label">${si + 1}</span>
+      <div class="set-input-group">
+        <button class="stepper-btn" data-action="adj" data-field="weight" data-si="${si}" data-delta="${-ex.step}" aria-label="Gewicht set ${si + 1} omlaag">−</button>
+        <input class="stepper-val" type="number" inputmode="decimal" step="any" min="0" id="weight-${si}"
+          data-field="weight" data-si="${si}" value="${s.weight ?? ''}" placeholder="—" aria-label="Gewicht set ${si + 1}">
+        <button class="stepper-btn" data-action="adj" data-field="weight" data-si="${si}" data-delta="${ex.step}" aria-label="Gewicht set ${si + 1} omhoog">+</button>
+      </div>
+      <div class="set-input-group">
+        <button class="stepper-btn" data-action="adj" data-field="reps" data-si="${si}" data-delta="-1" aria-label="Reps set ${si + 1} omlaag">−</button>
+        <input class="stepper-val" type="number" inputmode="numeric" step="1" min="0" id="reps-${si}"
+          data-field="reps" data-si="${si}" value="${s.reps ?? ''}" placeholder="—" aria-label="Reps set ${si + 1}">
+        <button class="stepper-btn" data-action="adj" data-field="reps" data-si="${si}" data-delta="1" aria-label="Reps set ${si + 1} omhoog">+</button>
+      </div>
+      ${sets.length > 1
+        ? `<button class="set-del-btn" data-action="del-set" data-si="${si}" aria-label="Set ${si + 1} verwijderen">✕</button>`
+        : '<span></span>'}
+    </div>
+  `).join('');
+}
+
+function renderWorkSets() {
+  const ex = currentEx();
+  const el = document.getElementById('workSets');
+  if (ex && el) el.innerHTML = workRowsHtml(ex);
+}
+
+// ── Event delegation (één listener voor alle knoppen in de stap) ──────────────
 document.getElementById('exerciseWrap').addEventListener('click', e => {
   const btn = e.target.closest('[data-action]');
   if (!btn || btn.tagName === 'INPUT') return;
   const { action, field, delta, si } = btn.dataset;
   const idx = si !== undefined ? parseInt(si) : null;
 
-  if (action === 'adj')    adjVal(field, idx, parseFloat(delta));
-  if (action === 'toggle') toggleSetDone(idx);
-  if (action === 'prev')   { if (currentIdx > 0) { currentIdx--; renderExercise(); } }
-  if (action === 'next')   { if (currentIdx < currentExercises.length - 1) { currentIdx++; renderExercise(); } }
-  if (action === 'finish') finishWorkout();
+  if (action === 'adj')     adjVal(field, idx, parseFloat(delta));
+  if (action === 'add-set') addSet();
+  if (action === 'del-set') delSet(idx);
+  if (action === 'prev')    { if (currentIdx > 0) { currentIdx--; renderStep(); window.scrollTo(0, 0); } }
+  if (action === 'next')    { if (currentIdx < steps.length - 1) { currentIdx++; renderStep(); window.scrollTo(0, 0); } }
+  if (action === 'finish')  finishWorkout();
 });
 
 document.getElementById('exerciseWrap').addEventListener('input', e => {
   const input = e.target.closest('input[data-field]');
-  if (!input || !currentWid) return;
-  const ex  = currentExercises[currentIdx];
+  const ex    = currentEx();
+  if (!input || !ex) return;
+  const si  = parseInt(input.dataset.si);
   const val = input.value === '' ? null : parseFloat(input.value);
-  sessionSets[ex.id][parseInt(input.dataset.si)][input.dataset.field] = isNaN(val) ? null : val;
+  sessionSets[ex.id][si][input.dataset.field] = (val === null || isNaN(val)) ? null : val;
+  markRow(si);
 });
 
-function adjVal(field, si, delta) {
-  const ex  = currentExercises[currentIdx];
-  const set = sessionSets[ex.id][si];
-  const val = Math.max(0, parseFloat(((set[field] ?? 0) + delta).toFixed(1)));
-  set[field] = val;
-  const el = document.getElementById(`${field}-${si}`);
-  if (el) { el.value = val; el.style.width = Math.max(36, String(val).length * 12) + 'px'; }
+function markRow(si) {
+  const ex  = currentEx();
+  const row = document.getElementById('set-row-' + si);
+  if (ex && row) row.classList.toggle('set-logged', isPerformed(sessionSets[ex.id][si]));
 }
 
-function toggleSetDone(si) {
-  const ex  = currentExercises[currentIdx];
+function adjVal(field, si, delta) {
+  const ex  = currentEx();
   const set = sessionSets[ex.id][si];
-  set.done  = !set.done;
-  const row = document.getElementById('set-row-' + si);
-  if (row) row.classList.toggle('set-completed', set.done);
+  let val;
+  if (field === 'reps') {
+    // Leeg + "+" → onderkant van de reprange; onder 1 → weer leeg.
+    if (set.reps == null) val = delta > 0 ? ex.repMin : null;
+    else                  val = set.reps + delta > 0 ? set.reps + delta : null;
+  } else {
+    val = Math.max(0, Math.round(((set.weight ?? ex.start) + delta) * 100) / 100);
+  }
+  set[field] = val;
+  const el = document.getElementById(`${field}-${si}`);
+  if (el) el.value = val ?? '';
+  markRow(si);
+}
+
+function addSet() {
+  const ex   = currentEx();
+  const sets = sessionSets[ex.id];
+  const lastW = [...sets].reverse().map(s => s.weight).find(w => typeof w === 'number');
+  sets.push({ weight: lastW ?? ex.start, reps: null });
+  renderWorkSets();
+}
+
+function delSet(si) {
+  const ex   = currentEx();
+  const sets = sessionSets[ex.id];
+  if (sets.length <= 1) return;
+  if (isPerformed(sets[si]) && !confirm(`Set ${si + 1} (${fmtSetShort(sets[si], ex.load)}) verwijderen?`)) return;
+  sets.splice(si, 1);
+  renderWorkSets();
 }
 
 async function finishWorkout() {
-  const state = await loadExerciseState();
-  const now   = new Date().toISOString();
-  const durationMin = Math.round((Date.now() - startTime) / 60000);
+  if (saving || !currentWid) return;
+  const w = PROGRAM[currentWid];
 
-  // Vergelijk oud vs nieuw (vóór overschrijven) en schrijf per oefening terug.
-  const feedback = [];
-  currentExercises.forEach(ex => {
-    const oldSets = state[ex.id] && Array.isArray(state[ex.id].sets) ? state[ex.id].sets : null;
-    const newSets = sessionSets[ex.id].map(s => ({ reps: s.reps, weight: s.weight }));
-    feedback.push({ ex, oldSets, newSets, status: progressStatus(oldSets, newSets) });
-    state[ex.id] = {
-      sets: newSets,
-      updatedAt: now,
-    };
+  // Alleen sets met ingevulde herhalingen gelden als uitgevoerd.
+  const performed = {};
+  let nDone = 0, nEmpty = 0;
+  w.exercises.forEach(ex => {
+    const sets = sessionSets[ex.id];
+    performed[ex.id] = sets.filter(isPerformed).map(s => ({ weight: s.weight, reps: s.reps }));
+    nDone  += performed[ex.id].length;
+    nEmpty += sets.length - performed[ex.id].length;
   });
-  await saveExerciseState(state);
-  await appendHistory({ wid: currentWid, date: now, duration: durationMin });
 
-  // Feedback-bericht in de wachtrij → Cloud Function stuurt het direct naar Telegram.
+  if (nDone === 0) { alert('Nog geen herhalingen ingevuld — er is niets om op te slaan.'); return; }
+  if (nEmpty > 0 && !confirm(`${nEmpty} ${nEmpty === 1 ? 'set heeft' : 'sets hebben'} geen herhalingen en ${nEmpty === 1 ? 'wordt' : 'worden'} niet opgeslagen. Afronden?`)) return;
+
+  saving = true;
   try {
-    const fid = now.replace(/[:.]/g, '-');
-    await setDoc(doc(db, 'users', uid, 'workout_feedback', fid), {
-      text: buildFeedbackText(currentWid, durationMin, feedback),
-      wid: currentWid, createdAt: now, notified: false,
-    });
-  } catch (err) { console.error('Feedback-bericht in wachtrij zetten mislukt:', err); }
+    const state       = await loadExerciseState();
+    const nowD        = new Date();
+    const now         = nowD.toISOString();
+    const durationMin = Math.round((Date.now() - startTime) / 60000);
 
-  const w = WORKOUTS[currentWid];
-  const nEx = currentExercises.length;
-  document.getElementById('doneSub').textContent = `${w.name} · ${nEx} oefeningen · ${durationMin} min`;
-  document.getElementById('doneSummary').innerHTML = `
-    <div class="done-summary-row"><span class="done-summary-label">Training</span><span class="done-summary-val">${w.icon} ${w.name}</span></div>
-    <div class="done-summary-row"><span class="done-summary-label">Oefeningen</span><span class="done-summary-val">${nEx}</span></div>
-    <div class="done-summary-row"><span class="done-summary-label">Duur</span><span class="done-summary-val">${durationMin} min</span></div>
-    <div class="done-summary-row"><span class="done-summary-label">Datum</span><span class="done-summary-val">${absDate(now)}</span></div>
-  `;
-  showScreen('screen-done');
-  launchConfetti();
-};
+    // Vergelijk met de vorige sessie van dezelfde trainingsdag en werk het werkgewicht bij.
+    const feedback = [];
+    const logged   = [];
+    w.exercises.forEach(ex => {
+      const newSets = performed[ex.id];
+      if (!newSets.length) return;                       // niet gedaan → vorig werkgewicht blijft staan
+      const key     = stateKey(currentWid, ex.id);
+      const oldSets = state[key] && Array.isArray(state[key].sets) ? state[key].sets : null;
+      feedback.push({ ex, oldSets, newSets, status: progressStatus(oldSets, newSets) });
+      state[key] = { sets: newSets, updatedAt: now };
+      logged.push({ id: ex.id, name: ex.name, load: ex.load, sets: newSets });
+    });
+
+    // Sessie-log: één nieuw document per training (per datum + oefening); oude sessies blijven staan.
+    await setDoc(sessionRef(sessionId(nowD, currentWid)), {
+      wid: currentWid, name: w.name, date: now, day: ymd(nowD), duration: durationMin, exercises: logged,
+    });
+    await saveExerciseState(state);
+    await appendHistory({ wid: currentWid, date: now, duration: durationMin });
+
+    // Feedback-bericht in de wachtrij → Cloud Function stuurt het direct naar Telegram.
+    try {
+      const fid = now.replace(/[:.]/g, '-');
+      await setDoc(doc(db, 'users', uid, 'workout_feedback', fid), {
+        text: buildFeedbackText(currentWid, durationMin, feedback),
+        wid: currentWid, createdAt: now, notified: false,
+      });
+    } catch (err) { console.error('Feedback-bericht in wachtrij zetten mislukt:', err); }
+
+    document.getElementById('doneSub').textContent = `${w.name} · ${logged.length} oefeningen · ${durationMin} min`;
+    document.getElementById('doneSummary').innerHTML = `
+      <div class="done-summary-row"><span class="done-summary-label">Training</span><span class="done-summary-val">${w.icon} ${w.name}</span></div>
+      ${logged.map(l => `
+        <div class="done-summary-row"><span class="done-summary-label">${l.name}</span><span class="done-summary-val">${l.sets.map(s => fmtSetShort(s, l.load)).join(' · ')}</span></div>`).join('')}
+      <div class="done-summary-row"><span class="done-summary-label">Duur</span><span class="done-summary-val">${durationMin} min</span></div>
+      <div class="done-summary-row"><span class="done-summary-label">Datum</span><span class="done-summary-val">${absDate(now)}</span></div>
+    `;
+    currentWid = null;
+    showScreen('screen-done');
+    launchConfetti();
+  } catch (err) {
+    alert('Opslaan mislukt: ' + err.message);
+  } finally {
+    saving = false;
+  }
+}
 
 // ── Utils ─────────────────────────────────────────────────────────────────────
 function showScreen(id) {
@@ -925,6 +1071,10 @@ function showScreen(id) {
 
 function show(id) { document.getElementById(id).classList.remove('hidden'); }
 function hide(id) { document.getElementById(id).classList.add('hidden'); }
+
+const pad2 = n => String(n).padStart(2, '0');
+function ymd(d) { return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`; }
+function sessionId(d, wid) { return `${ymd(d)}_${pad2(d.getHours())}${pad2(d.getMinutes())}${pad2(d.getSeconds())}_${wid}`; }
 
 function relDate(iso) {
   const diff = Math.floor((Date.now() - new Date(iso)) / 86400000);
