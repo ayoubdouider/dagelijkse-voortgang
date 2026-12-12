@@ -6,6 +6,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f1117" />
+  <!-- Verhoog bij elke wijziging: open apps laden dan automatisch de nieuwe versie. -->
+  <meta name="app-version" content="2026-12-12.2" />
   <title>Workout Tracker</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -1061,6 +1063,29 @@ async function finishWorkout() {
     saving = false;
   }
 }
+
+// ── Auto-update ───────────────────────────────────────────────────────────────
+// GitHub Pages laat de pagina 10 min cachen en een beginscherm-app blijft op de oude versie hangen.
+// Bij openen en bij terugkeren naar de app: staat er een nieuwere app-version live, dan laden we die.
+// Nooit midden in een training, zodat ingevulde sets niet verloren gaan.
+const APP_VERSION = document.querySelector('meta[name="app-version"]').content;
+
+async function checkForUpdate() {
+  if (document.getElementById('screen-active').classList.contains('active')) return;
+  try {
+    const res = await fetch(`${location.pathname}?check=${Date.now()}`, { cache: 'no-store' });
+    if (!res.ok) return;
+    const live = (await res.text()).match(/<meta name="app-version" content="([^"]+)"/);
+    if (live && live[1] !== APP_VERSION) {
+      location.replace(`${location.pathname}?v=${encodeURIComponent(live[1])}`);
+    }
+  } catch (err) { /* offline: gewoon de huidige versie gebruiken */ }
+}
+
+checkForUpdate();
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState === 'visible') checkForUpdate();
+});
 
 // ── Utils ─────────────────────────────────────────────────────────────────────
 function showScreen(id) {
