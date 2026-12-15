@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f1117" />
   <!-- Verhoog bij elke wijziging: open apps laden dan automatisch de nieuwe versie. -->
-  <meta name="app-version" content="2026-12-12.2" />
+  <meta name="app-version" content="2026-12-15.1" />
   <title>Workout Tracker</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -270,6 +270,37 @@
     .nav-btn-finish { background: linear-gradient(135deg, var(--green), #27ae60); color: white; }
     .nav-btn:disabled { opacity: 0.3; cursor: default; }
 
+    /* ── Rusttimer (vast boven de onderste balk tijdens een training) ── */
+    #screen-active .exercise-wrap { padding-bottom: 84px; }
+    .rest-bar {
+      position: fixed; left: 0; right: 0; bottom: calc(56px + env(safe-area-inset-bottom));
+      background: #13161f; border-top: 1px solid rgba(255,255,255,0.07);
+      padding: 10px 16px; z-index: 90; overflow: hidden;
+    }
+    .rest-fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0; background: rgba(201,168,76,0.12); }
+    .rest-inner { position: relative; max-width: 448px; margin: 0 auto; display: flex; align-items: center; gap: 8px; }
+    .rest-info { display: flex; flex-direction: column; justify-content: center; margin-right: auto; min-height: 36px; line-height: 1.1; }
+    .rest-label { font-size: 10px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); }
+    .rest-time { font-size: 22px; font-weight: 800; color: var(--gold-light); font-variant-numeric: tabular-nums; display: none; }
+    .rest-btn {
+      height: 36px; padding: 0 14px; border-radius: 20px; cursor: pointer;
+      background: none; border: 1px solid rgba(201,168,76,0.3); color: var(--gold);
+      font-size: 14px; font-weight: 700; font-variant-numeric: tabular-nums;
+    }
+    .rest-btn.suggested { background: rgba(201,168,76,0.12); }
+    .rest-btn.active { background: var(--gold); border-color: var(--gold); color: #1a1200; }
+    .rest-btn:active { transform: scale(0.96); }
+    .rest-stop {
+      width: 32px; height: 32px; border-radius: 50%; display: none; cursor: pointer;
+      border: 1px solid rgba(255,255,255,0.1); background: none; color: var(--muted); font-size: 12px;
+    }
+    .rest-bar:not([data-state="idle"]) .rest-time,
+    .rest-bar:not([data-state="idle"]) .rest-stop { display: block; }
+    .rest-bar[data-state="done"] .rest-time { color: var(--green); }
+    .rest-bar[data-state="done"] .rest-fill { background: rgba(46,204,113,0.18); }
+    .rest-bar[data-state="done"] { animation: restFlash 0.6s ease 3; }
+    @keyframes restFlash { 50% { background: rgba(46,204,113,0.3); } }
+
     /* ── Done screen ─────────────────────────────────────────── */
     .done-wrap { display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 60vh; padding: 40px 20px; text-align: center; }
     .done-emoji { font-size: 64px; margin-bottom: 16px; }
@@ -355,6 +386,20 @@
     </div>
   </div>
   <div class="exercise-wrap anim-in" id="exerciseWrap"></div>
+
+  <!-- Rusttimer: zichtbaar op elke pagina van de training -->
+  <div class="rest-bar" id="restBar" data-state="idle">
+    <div class="rest-fill" id="restFill"></div>
+    <div class="rest-inner">
+      <div class="rest-info">
+        <span class="rest-label" id="restLabel">Rusttimer</span>
+        <span class="rest-time" id="restTime"></span>
+      </div>
+      <button class="rest-btn" data-rest="90">1:30</button>
+      <button class="rest-btn" data-rest="180">3:00</button>
+      <button class="rest-stop" id="restStop" aria-label="Rusttimer stoppen">✕</button>
+    </div>
+  </div>
 </div>
 
 <!-- ── Screen: Klaar ─────────────────────────────────────────────── -->
@@ -820,6 +865,10 @@ function renderStep() {
     </div>`;
 
   wrap.innerHTML = (step.kind === 'warmup' ? warmupHtml(dots) : exerciseHtml(step.ex, dots)) + navHtml;
+
+  // Rusttimer: markeer de aanbevolen rust (zwaar 3:00, licht 1:30) voor deze oefening.
+  const suggested = step.kind === 'exercise' ? (step.ex.light ? 90 : 180) : null;
+  document.querySelectorAll('.rest-btn').forEach(b => b.classList.toggle('suggested', +b.dataset.rest === suggested));
 }
 
 // Stap 0: algemene warming-up + overzicht van de vaste hoofdoefeningen.
@@ -1064,6 +1113,111 @@ async function finishWorkout() {
   }
 }
 
+// ── Rusttimer ─────────────────────────────────────────────────────────────────
+// Telt af vanaf een eindtijd, zodat de tijd klopt als het scherm even uit was.
+// Houdt het scherm wakker zolang de timer loopt (waar de browser dat ondersteunt).
+// Aan het eind: drie piepjes + groene flits. Piepjes klinken niet met de stil-schakelaar aan.
+const rest = { end: 0, total: 0, tick: null, clear: null, wake: null, audio: null };
+const restBar = document.getElementById('restBar');
+
+restBar.addEventListener('click', e => {
+  const btn = e.target.closest('[data-rest]');
+  if (btn) startRest(parseInt(btn.dataset.rest));
+  if (e.target.closest('#restStop')) stopRest();
+});
+
+function startRest(sec) {
+  unlockAudio();                                   // moet binnen de tik gebeuren (iOS)
+  clearRestTimers();
+  rest.total = sec * 1000;
+  rest.end   = Date.now() + rest.total;
+  restBar.dataset.state = 'running';
+  document.getElementById('restLabel').textContent = 'Rust';
+  document.querySelectorAll('.rest-btn').forEach(b => b.classList.toggle('active', +b.dataset.rest === sec));
+  keepAwake();
+  updateRest();
+  rest.tick = setInterval(updateRest, 250);
+}
+
+function updateRest() {
+  if (restBar.dataset.state !== 'running') return;
+  const left = Math.max(0, rest.end - Date.now());
+  document.getElementById('restTime').textContent = fmtClock(Math.ceil(left / 1000));
+  document.getElementById('restFill').style.width = `${100 * (1 - left / rest.total)}%`;
+  if (left <= 0) endRest();
+}
+
+function endRest() {
+  clearRestTimers();
+  restBar.dataset.state = 'done';
+  document.getElementById('restLabel').textContent = 'Rust voorbij';
+  document.getElementById('restFill').style.width = '100%';
+  beep();
+  if (navigator.vibrate) navigator.vibrate([200, 100, 200]);
+  releaseWake();
+  rest.clear = setTimeout(stopRest, 15000);
+}
+
+function stopRest() {
+  clearRestTimers();
+  restBar.dataset.state = 'idle';
+  document.getElementById('restLabel').textContent = 'Rusttimer';
+  document.getElementById('restTime').textContent = '';
+  document.getElementById('restFill').style.width = '0';
+  document.querySelectorAll('.rest-btn').forEach(b => b.classList.remove('active'));
+  releaseWake();
+}
+
+function clearRestTimers() {
+  clearInterval(rest.tick); clearTimeout(rest.clear);
+  rest.tick = rest.clear = null;
+}
+
+const fmtClock = s => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+
+function unlockAudio() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) return;
+  if (!rest.audio) rest.audio = new AC();
+  if (rest.audio.state !== 'running') rest.audio.resume().catch(() => {});
+}
+
+function beep() {
+  const ctx = rest.audio;
+  if (!ctx) return;
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+  [0, 0.35, 0.7].forEach(t => {
+    const o = ctx.createOscillator(), g = ctx.createGain(), at = ctx.currentTime + t;
+    o.type = 'sine'; o.frequency.value = 880;
+    g.gain.setValueAtTime(0.0001, at);
+    g.gain.exponentialRampToValueAtTime(0.5, at + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.25);
+    o.connect(g); g.connect(ctx.destination);
+    o.start(at); o.stop(at + 0.3);
+  });
+}
+
+async function keepAwake() {
+  try {
+    if ('wakeLock' in navigator && !rest.wake) {
+      rest.wake = await navigator.wakeLock.request('screen');
+      rest.wake.addEventListener('release', () => { rest.wake = null; });
+    }
+  } catch (err) { /* niet ondersteund of geweigerd: timer werkt gewoon door */ }
+}
+
+function releaseWake() {
+  if (rest.wake) rest.wake.release().catch(() => {});
+  rest.wake = null;
+}
+
+// Terug in de app: tijd direct bijwerken en scherm weer wakker houden als de timer nog loopt.
+document.addEventListener('visibilitychange', () => {
+  if (document.visibilityState !== 'visible' || restBar.dataset.state !== 'running') return;
+  updateRest();
+  keepAwake();
+});
+
 // ── Auto-update ───────────────────────────────────────────────────────────────
 // GitHub Pages laat de pagina 10 min cachen en een beginscherm-app blijft op de oude versie hangen.
 // Bij openen en bij terugkeren naar de app: staat er een nieuwere app-version live, dan laden we die.
@@ -1089,6 +1243,7 @@ document.addEventListener('visibilitychange', () => {
 
 // ── Utils ─────────────────────────────────────────────────────────────────────
 function showScreen(id) {
+  if (id !== 'screen-active') stopRest();          // training verlaten → timer uit
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById(id).classList.add('active');
   window.scrollTo(0, 0);
