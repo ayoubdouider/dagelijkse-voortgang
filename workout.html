@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="theme-color" content="#0f1117" />
   <!-- Verhoog bij elke wijziging: open apps laden dan automatisch de nieuwe versie. -->
-  <meta name="app-version" content="2026-12-15.1" />
+  <meta name="app-version" content="2026-12-15.2" />
   <title>Workout Tracker</title>
   <style>
     * { margin: 0; padding: 0; box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
@@ -312,6 +312,13 @@
     .done-summary-row:last-child { border-bottom: none; }
     .done-summary-label { color: var(--muted); }
     .done-summary-val { color: var(--text); font-weight: 600; text-align: right; }
+    .sync-note { font-size: 13px; color: var(--muted); margin: -8px 0 20px; min-height: 18px; }
+    .sync-note.ok { color: var(--green); }
+    .sync-note.wait { color: var(--gold-light); }
+    .sync-banner {
+      display: none; margin-bottom: 16px; padding: 10px 14px; border-radius: 12px; font-size: 13px; line-height: 1.4;
+      color: var(--gold-light); background: rgba(201,168,76,0.08); border: 1px solid rgba(201,168,76,0.25);
+    }
 
     .done-btn { background: var(--surface); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 14px 32px; border-radius: var(--radius); font-size: 15px; font-weight: 600; cursor: pointer; }
 
@@ -355,6 +362,7 @@
     <div class="page-header-sub">Kies je training voor vandaag</div>
   </div>
   <div class="content">
+    <div class="sync-banner" id="syncBanner"></div>
     <p class="section-label">Trainingen</p>
     <div class="workout-grid" id="workoutGrid"></div>
     <p class="section-label">Geschiedenis</p>
@@ -409,6 +417,7 @@
     <div class="done-title">Training Klaar!</div>
     <div class="done-sub" id="doneSub"></div>
     <div class="done-summary" id="doneSummary"></div>
+    <div class="sync-note" id="syncNote"></div>
     <button class="done-btn" id="doneHomeBtn">← Terug naar overzicht</button>
   </div>
 </div>
@@ -598,6 +607,8 @@ onAuthStateChanged(auth, async user => {
     uid = user.uid;
     document.getElementById('signoutBtn').style.display = 'block';
     hide('loadingScreen');
+    resumeActive();          // app herladen midden in een training → daar verder
+    flushPending();          // nog niet opgeslagen trainingen alsnog naar Firebase
     await renderSelection();
   } else {
     hide('loadingScreen');
@@ -614,32 +625,186 @@ document.getElementById('signoutBtn').addEventListener('click', async () => {
   if (confirm('Uitloggen?')) { await signOut(auth); show('loginScreen'); uid = null; }
 });
 
+// ── Lokale opslag (overleeft herladen van de app) ─────────────────────────────
+// Een beginscherm-app op iOS wordt soms herladen of verliest de verbinding met Firebase als hij
+// even op de achtergrond stond (scherm op slot tijdens de rust). Daarom:
+//  - de lopende training staat in localStorage en wordt na herladen hervat;
+//  - een afgeronde training gaat eerst in een lokale wachtrij en daarna naar Firebase;
+//    lukt dat niet, dan opnieuw bij openen, terugkeren naar de app of zodra er verbinding is;
+//  - de laatst bekende geschiedenis en werkgewichten staan lokaal, voor als Firebase niet antwoordt.
+const LS = { active: 'wt_active_v1', pending: 'wt_pending_v1', mirror: 'wt_mirror_v1', rest: 'wt_rest_v1' };
+function lsGet(key, fallback) {
+  try { const v = localStorage.getItem(key); return v ? JSON.parse(v) : fallback; }
+  catch (err) { return fallback; }
+}
+function lsSet(key, val) {
+  try { localStorage.setItem(key, JSON.stringify(val)); } catch (err) { console.warn('Lokaal opslaan mislukt:', err); }
+}
+function lsDel(key) {
+  try { localStorage.removeItem(key); } catch (err) { /* niets aan te doen */ }
+}
+
+// Firebase kan blijven hangen zonder fout (geen verbinding): na een tijdje opgeven en later opnieuw.
+const withTimeout = (promise, ms = 12000) => Promise.race([
+  promise,
+  new Promise((_, reject) => setTimeout(() => reject(new Error('Firebase reageert niet (time-out)')), ms)),
+]);
+
+// Wachtrij met afgeronde trainingen die nog (deels) naar Firebase moeten. In het geheugen én lokaal.
+let pendingQueue = lsGet(LS.pending, []);
+const myPending  = () => pendingQueue.filter(p => p.uid === uid);
+const savePendingQueue = () => lsSet(LS.pending, pendingQueue);
+
+function mirror() {
+  const m = lsGet(LS.mirror, null);
+  return m && m.uid === uid ? m : { uid, state: {}, history: [] };
+}
+function saveMirror(part) { lsSet(LS.mirror, { ...mirror(), ...part, uid }); }
+
 // ── Firestore helpers ─────────────────────────────────────────────────────────
 // meta/exercise_state: { '<wid>:<oefening>': { sets:[{weight,reps}], updatedAt } }
 // Oude sleutels (vorig schema, zonder trainingsdag) blijven ongemoeid staan.
+// Lezen valt terug op de lokale kopie; nog niet opgeslagen trainingen gaan altijd vóór.
 async function loadExerciseState() {
-  const snap = await getDoc(exerciseStateRef());
-  return snap.exists() ? snap.data() : {};
-}
-
-async function saveExerciseState(state) {
-  await setDoc(exerciseStateRef(), state);
+  let state;
+  try {
+    const snap = await withTimeout(getDoc(exerciseStateRef()), 4000);
+    state = snap.exists() ? snap.data() : {};
+    saveMirror({ state });
+  } catch (err) {
+    console.warn('Werkgewichten uit lokale kopie:', err);
+    state = { ...mirror().state };
+  }
+  myPending().forEach(p => Object.assign(state, p.stateUpdates));
+  return state;
 }
 
 async function loadHistory() {
-  const snap = await getDoc(historyRef());
-  return snap.exists() ? (snap.data().entries || []) : [];
+  let hist;
+  try {
+    const snap = await withTimeout(getDoc(historyRef()), 4000);
+    hist = snap.exists() ? (snap.data().entries || []) : [];
+    saveMirror({ history: hist });
+  } catch (err) {
+    console.warn('Geschiedenis uit lokale kopie:', err);
+    hist = [...mirror().history];
+  }
+  return withPendingHistory(hist);
 }
 
-async function appendHistory(entry) {
-  const hist = await loadHistory();
+// Zonder op Firebase te wachten: lokale kopie + wachtrij.
+const localHistory = () => withPendingHistory([...mirror().history]);
+
+function withPendingHistory(hist) {
+  const extra = myPending().map(p => p.histEntry).filter(e => !hist.some(h => h.date === e.date));
+  return [...extra, ...hist].sort((a, b) => String(b.date).localeCompare(String(a.date)));
+}
+
+// Leest altijd van Firebase (nooit de lokale kopie) en voegt een sessie maar één keer toe.
+async function appendHistoryOnce(entry) {
+  const snap = await getDoc(historyRef());
+  const hist = snap.exists() ? (snap.data().entries || []) : [];
+  if (hist.some(h => h.date === entry.date)) return;
   hist.unshift(entry);
   await setDoc(historyRef(), { entries: hist.slice(0, 30) });
 }
 
+// Schrijf de wachtrij weg, oudste eerst. Elk onderdeel wordt afgevinkt, zodat een nieuwe poging
+// alleen doet wat nog ontbreekt (en de geschiedenis of Telegram niet dubbel krijgt).
+// Komt er een nieuw verzoek terwijl er al een poging loopt (bijv. verbinding weer terug), dan
+// volgt direct na die poging nog een.
+let flushing = null, flushAgain = false;
+function flushPending() {
+  if (!uid) return Promise.resolve(false);
+  if (flushing) { flushAgain = true; return flushing; }
+  flushing = doFlush().finally(() => {
+    flushing = null;
+    updateSyncUi();
+    if (flushAgain) { flushAgain = false; flushPending(); }
+  });
+  return flushing;
+}
+
+async function doFlush() {
+  for (const item of myPending()) {
+    const step = async (part, write) => {
+      if (item.done[part]) return;
+      await withTimeout(write());
+      item.done[part] = true;
+      savePendingQueue();
+    };
+    try {
+      await step('session',  () => setDoc(sessionRef(item.id), item.session));
+      await step('state',    () => setDoc(exerciseStateRef(), item.stateUpdates, { merge: true }));
+      await step('history',  () => appendHistoryOnce(item.histEntry));
+      await step('feedback', () => setDoc(doc(db, 'users', uid, 'workout_feedback', item.feedback.id), item.feedback.data));
+    } catch (err) {
+      console.warn('Opslaan in Firebase mislukt, later opnieuw:', err);
+      return false;
+    }
+    // Volledig opgeslagen: uit de wachtrij, en de lokale kopie bijwerken voor offline lezen.
+    pendingQueue = pendingQueue.filter(p => p.id !== item.id);
+    savePendingQueue();
+    const m = mirror();
+    Object.assign(m.state, item.stateUpdates);
+    if (!m.history.some(h => h.date === item.histEntry.date)) m.history.unshift(item.histEntry);
+    saveMirror({ state: m.state, history: m.history.slice(0, 30) });
+  }
+  return true;
+}
+
+function updateSyncUi() {
+  const n = myPending().length;
+  const banner = document.getElementById('syncBanner');
+  banner.style.display = n ? 'block' : 'none';
+  banner.textContent = n
+    ? `${n === 1 ? '1 training is' : n + ' trainingen zijn'} lokaal bewaard en ${n === 1 ? 'wordt' : 'worden'} opgeslagen zodra Firebase bereikbaar is.`
+    : '';
+  const note = document.getElementById('syncNote');
+  if (note.dataset.id) {
+    const waiting = myPending().some(p => p.id === note.dataset.id);
+    note.className   = 'sync-note ' + (waiting ? 'wait' : 'ok');
+    note.textContent = waiting ? 'Lokaal bewaard · wordt opgeslagen zodra er verbinding is' : 'Opgeslagen ✓';
+  }
+}
+
+// Opnieuw proberen bij terugkeren naar de app en zodra er weer verbinding is.
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') flushPending(); });
+window.addEventListener('online', () => flushPending());
+
+// ── Lopende training bewaren / hervatten ──────────────────────────────────────
+function saveActive() {
+  if (!currentWid || !uid) return;
+  lsSet(LS.active, { uid, wid: currentWid, idx: currentIdx, sets: sessionSets, prev: prevSaved, startTime });
+}
+function clearActive() { lsDel(LS.active); }
+
+// Na herladen: ga verder waar je was (binnen 8 uur na de start).
+function resumeActive() {
+  const a = lsGet(LS.active, null);
+  if (!a || a.uid !== uid || !PROGRAM[a.wid] || !(Date.now() - a.startTime < 8 * 3600000)) {
+    clearActive();
+    return false;
+  }
+  const prev = {}, sets = {};
+  PROGRAM[a.wid].exercises.forEach(ex => {
+    prev[ex.id] = (a.prev && a.prev[ex.id]) || null;
+    const s = a.sets && a.sets[ex.id];
+    sets[ex.id] = Array.isArray(s) && s.length ? s : prefillSets(ex, prev[ex.id]);
+  });
+  enterWorkout(a.wid, sets, prev, a.idx, a.startTime);
+  resumeRest();
+  return true;
+}
+
 // ── Selection screen ──────────────────────────────────────────────────────────
+// Eerst direct uit de lokale kopie (ook zonder verbinding), daarna de actuele stand uit Firebase.
 async function renderSelection() {
-  const hist = await loadHistory();
+  paintSelection(localHistory(), false);
+  paintSelection(await loadHistory(), true);
+}
+
+function paintSelection(hist, fresh) {
   const grid = document.getElementById('workoutGrid');
   grid.innerHTML = '';
 
@@ -666,7 +831,7 @@ async function renderSelection() {
   const list = document.getElementById('historyList');
   list.innerHTML = '';
   if (hist.length === 0) {
-    list.innerHTML = '<p style="color:var(--muted);font-size:13px;padding:4px">Nog geen trainingen opgeslagen.</p>';
+    list.innerHTML = `<p style="color:var(--muted);font-size:13px;padding:4px">${fresh ? 'Nog geen trainingen opgeslagen.' : 'Laden…'}</p>`;
   } else {
     hist.slice(0, 5).forEach(h => {
       const w = workoutMeta(h.wid);
@@ -682,6 +847,7 @@ async function renderSelection() {
       list.appendChild(el);
     });
   }
+  updateSyncUi();
 }
 
 // ── Workout dashboard ─────────────────────────────────────────────────────────
@@ -806,20 +972,25 @@ async function renderDashboard() {
 
 // ── Workout flow ──────────────────────────────────────────────────────────────
 async function startWorkout(wid) {
-  currentWid = wid;
-  currentIdx = 0;
-  startTime  = Date.now();
-
   const w     = PROGRAM[wid];
   const state = await loadExerciseState();
-  steps       = [{ kind: 'warmup' }, ...w.exercises.map(ex => ({ kind: 'exercise', ex }))];
-  sessionSets = {};
-  prevSaved   = {};
+  const prev  = {}, sets = {};
   w.exercises.forEach(ex => {
     const saved = state[stateKey(wid, ex.id)];
-    prevSaved[ex.id]   = saved && Array.isArray(saved.sets) && saved.sets.length ? saved : null;
-    sessionSets[ex.id] = prefillSets(ex, prevSaved[ex.id]);
+    prev[ex.id] = saved && Array.isArray(saved.sets) && saved.sets.length ? saved : null;
+    sets[ex.id] = prefillSets(ex, prev[ex.id]);
   });
+  enterWorkout(wid, sets, prev, 0, Date.now());
+}
+
+function enterWorkout(wid, sets, prev, idx, start) {
+  const w     = PROGRAM[wid];
+  currentWid  = wid;
+  startTime   = start;
+  steps       = [{ kind: 'warmup' }, ...w.exercises.map(ex => ({ kind: 'exercise', ex }))];
+  currentIdx  = Math.min(Math.max(0, idx | 0), steps.length - 1);
+  sessionSets = sets;
+  prevSaved   = prev;
 
   document.getElementById('activeTitle').textContent = w.name;
   showScreen('screen-active');
@@ -827,13 +998,16 @@ async function startWorkout(wid) {
 }
 
 document.getElementById('topbarBack').addEventListener('click', () => {
-  if (confirm('Stoppen? Wijzigingen worden niet opgeslagen.')) showScreen('screen-select');
+  if (!confirm('Stoppen? Wijzigingen worden niet opgeslagen.')) return;
+  clearActive();
+  currentWid = null;
+  showScreen('screen-select');
 });
 
 document.getElementById('topbarFinish').addEventListener('click', finishWorkout);
-document.getElementById('doneHomeBtn').addEventListener('click', async () => {
-  await renderSelection();
+document.getElementById('doneHomeBtn').addEventListener('click', () => {
   showScreen('screen-select');
+  renderSelection();
 });
 
 function renderStep() {
@@ -869,6 +1043,7 @@ function renderStep() {
   // Rusttimer: markeer de aanbevolen rust (zwaar 3:00, licht 1:30) voor deze oefening.
   const suggested = step.kind === 'exercise' ? (step.ex.light ? 90 : 180) : null;
   document.querySelectorAll('.rest-btn').forEach(b => b.classList.toggle('suggested', +b.dataset.rest === suggested));
+  saveActive();
 }
 
 // Stap 0: algemene warming-up + overzicht van de vaste hoofdoefeningen.
@@ -1000,6 +1175,7 @@ document.getElementById('exerciseWrap').addEventListener('input', e => {
   const val = input.value === '' ? null : parseFloat(input.value);
   sessionSets[ex.id][si][input.dataset.field] = (val === null || isNaN(val)) ? null : val;
   markRow(si);
+  saveActive();
 });
 
 function markRow(si) {
@@ -1023,6 +1199,7 @@ function adjVal(field, si, delta) {
   const el = document.getElementById(`${field}-${si}`);
   if (el) el.value = val ?? '';
   markRow(si);
+  saveActive();
 }
 
 function addSet() {
@@ -1031,6 +1208,7 @@ function addSet() {
   const lastW = [...sets].reverse().map(s => s.weight).find(w => typeof w === 'number');
   sets.push({ weight: lastW ?? ex.start, reps: null });
   renderWorkSets();
+  saveActive();
 }
 
 function delSet(si) {
@@ -1040,6 +1218,7 @@ function delSet(si) {
   if (isPerformed(sets[si]) && !confirm(`Set ${si + 1} (${fmtSetShort(sets[si], ex.load)}) verwijderen?`)) return;
   sets.splice(si, 1);
   renderWorkSets();
+  saveActive();
 }
 
 async function finishWorkout() {
@@ -1061,39 +1240,48 @@ async function finishWorkout() {
 
   saving = true;
   try {
-    const state       = await loadExerciseState();
     const nowD        = new Date();
     const now         = nowD.toISOString();
     const durationMin = Math.round((Date.now() - startTime) / 60000);
 
     // Vergelijk met de vorige sessie van dezelfde trainingsdag en werk het werkgewicht bij.
-    const feedback = [];
-    const logged   = [];
+    const feedback     = [];
+    const logged       = [];
+    const stateUpdates = {};
     w.exercises.forEach(ex => {
       const newSets = performed[ex.id];
       if (!newSets.length) return;                       // niet gedaan → vorig werkgewicht blijft staan
-      const key     = stateKey(currentWid, ex.id);
-      const oldSets = state[key] && Array.isArray(state[key].sets) ? state[key].sets : null;
+      const oldSets = prevSaved[ex.id] ? prevSaved[ex.id].sets : null;
       feedback.push({ ex, oldSets, newSets, status: progressStatus(oldSets, newSets) });
-      state[key] = { sets: newSets, updatedAt: now };
+      stateUpdates[stateKey(currentWid, ex.id)] = { sets: newSets, updatedAt: now };
       logged.push({ id: ex.id, name: ex.name, load: ex.load, sets: newSets });
     });
 
-    // Sessie-log: één nieuw document per training (per datum + oefening); oude sessies blijven staan.
-    await setDoc(sessionRef(sessionId(nowD, currentWid)), {
-      wid: currentWid, name: w.name, date: now, day: ymd(nowD), duration: durationMin, exercises: logged,
-    });
-    await saveExerciseState(state);
-    await appendHistory({ wid: currentWid, date: now, duration: durationMin });
-
-    // Feedback-bericht in de wachtrij → Cloud Function stuurt het direct naar Telegram.
-    try {
-      const fid = now.replace(/[:.]/g, '-');
-      await setDoc(doc(db, 'users', uid, 'workout_feedback', fid), {
+    // Alles wat naar Firebase moet, eerst lokaal in de wachtrij: zo gaat er niets verloren als
+    // de verbinding wegvalt. flushPending() schrijft het daarna weg (en probeert later opnieuw).
+    //  - sessie-log: één nieuw document per training; oude sessies blijven staan
+    //  - werkgewicht per trainingsdag (alleen de gewijzigde oefeningen)
+    //  - geschiedenis-regel
+    //  - feedback-bericht → Cloud Function stuurt het naar Telegram
+    const fid  = now.replace(/[:.]/g, '-');
+    const item = {
+      id: sessionId(nowD, currentWid), uid, done: {},
+      session: { wid: currentWid, name: w.name, date: now, day: ymd(nowD), duration: durationMin, exercises: logged },
+      stateUpdates,
+      histEntry: { wid: currentWid, date: now, duration: durationMin },
+      feedback: { id: fid, data: {
         text: buildFeedbackText(currentWid, durationMin, feedback),
         wid: currentWid, createdAt: now, notified: false,
-      });
-    } catch (err) { console.error('Feedback-bericht in wachtrij zetten mislukt:', err); }
+      } },
+    };
+    pendingQueue.push(item);
+    savePendingQueue();
+    clearActive();
+
+    const note = document.getElementById('syncNote');
+    note.dataset.id  = item.id;
+    note.className   = 'sync-note';
+    note.textContent = 'Opslaan…';
 
     document.getElementById('doneSub').textContent = `${w.name} · ${logged.length} oefeningen · ${durationMin} min`;
     document.getElementById('doneSummary').innerHTML = `
@@ -1107,10 +1295,11 @@ async function finishWorkout() {
     showScreen('screen-done');
     launchConfetti();
   } catch (err) {
-    alert('Opslaan mislukt: ' + err.message);
+    alert('Afronden mislukt: ' + err.message);
   } finally {
     saving = false;
   }
+  flushPending();
 }
 
 // ── Rusttimer ─────────────────────────────────────────────────────────────────
@@ -1128,9 +1317,24 @@ restBar.addEventListener('click', e => {
 
 function startRest(sec) {
   unlockAudio();                                   // moet binnen de tik gebeuren (iOS)
+  runRest(sec * 1000, Date.now() + sec * 1000);
+  lsSet(LS.rest, { total: rest.total, end: rest.end });
+}
+
+// Na herladen van de app: een lopende rust gaat verder waar hij was.
+function resumeRest() {
+  const r = lsGet(LS.rest, null);
+  if (!r || !(r.end > Date.now())) { lsDel(LS.rest); return; }
+  runRest(r.total, r.end);
+  // Geluid mag pas na een tik (iOS): bij de eerste tik op het scherm alsnog vrijgeven.
+  document.addEventListener('pointerdown', unlockAudio, { once: true });
+}
+
+function runRest(total, end) {
   clearRestTimers();
-  rest.total = sec * 1000;
-  rest.end   = Date.now() + rest.total;
+  rest.total = total;
+  rest.end   = end;
+  const sec  = Math.round(total / 1000);
   restBar.dataset.state = 'running';
   document.getElementById('restLabel').textContent = 'Rust';
   document.querySelectorAll('.rest-btn').forEach(b => b.classList.toggle('active', +b.dataset.rest === sec));
@@ -1149,6 +1353,7 @@ function updateRest() {
 
 function endRest() {
   clearRestTimers();
+  lsDel(LS.rest);
   restBar.dataset.state = 'done';
   document.getElementById('restLabel').textContent = 'Rust voorbij';
   document.getElementById('restFill').style.width = '100%';
@@ -1160,6 +1365,7 @@ function endRest() {
 
 function stopRest() {
   clearRestTimers();
+  lsDel(LS.rest);
   restBar.dataset.state = 'idle';
   document.getElementById('restLabel').textContent = 'Rusttimer';
   document.getElementById('restTime').textContent = '';
